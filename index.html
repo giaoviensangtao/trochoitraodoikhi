@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Trao Đổi Khí</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Nunito', sans-serif; }
+    .option-btn {
+      transition: all 0.2s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .option-btn.correct {
+      background: #22c55e !important;
+      color: white !important;
+      border-color: #16a34a !important;
+    }
+    .option-btn.incorrect {
+      background: #ef4444 !important;
+      color: white !important;
+      border-color: #dc2626 !important;
+    }
+    .fade-in {
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .pulse {
+      animation: pulse 0.5s ease;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full bg-orange-100 overflow-auto">
+  <div id="app" class="w-full min-h-full p-4 md:p-6"><!-- Registration Screen -->
+   <div id="register-screen" class="max-w-md mx-auto fade-in">
+    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+     <div class="text-center mb-6">
+      <div class="text-5xl mb-3">
+       🧬
+      </div>
+      <h1 id="main-title" class="text-2xl md:text-3xl font-extrabold text-orange-600">Quiz Trao Đổi Khí</h1>
+      <p class="text-gray-500 mt-2">Kiểm tra kiến thức sinh học</p>
+     </div>
+     <div class="space-y-4">
+      <div><label class="block text-sm font-semibold text-gray-700 mb-1">Tên nhóm</label> <input type="text" id="team-name" placeholder="Nhập tên nhóm của bạn" class="w-full px-4 py-3 border-2 border-orange-200 rounded-xl focus:border-orange-400 focus:outline-none transition">
+      </div>
+      <div><label class="block text-sm font-semibold text-gray-700 mb-1">Lớp</label> <input type="text" id="class-name" placeholder="Ví dụ: 7A1" class="w-full px-4 py-3 border-2 border-orange-200 rounded-xl focus:border-orange-400 focus:outline-none transition">
+      </div><button id="start-btn" onclick="startQuiz()" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl transition transform hover:scale-[1.02] active:scale-[0.98]"> Bắt đầu </button>
+     </div>
+     <div class="mt-6 pt-4 border-t border-orange-100"><button onclick="showLeaderboard()" class="w-full py-2 text-orange-600 hover:text-orange-700 font-semibold"> 📊 Xem bảng xếp hạng </button>
+     </div>
+    </div>
+   </div><!-- Quiz Screen -->
+   <div id="quiz-screen" class="max-w-2xl mx-auto hidden fade-in">
+    <div class="bg-white rounded-2xl shadow-xl p-5 md:p-8">
+     <div class="flex justify-between items-center mb-4">
+      <div class="flex items-center gap-2"><span class="text-2xl">⏱️</span> <span id="timer" class="text-xl font-bold text-orange-600">00:00</span>
+      </div>
+      <div class="flex items-center gap-2"><span class="text-2xl">⭐</span> <span id="score-display" class="text-xl font-bold text-orange-600">0 điểm</span>
+      </div>
+     </div>
+     <div class="bg-orange-50 rounded-xl p-3 mb-4">
+      <div class="flex justify-between text-sm text-orange-700 font-semibold mb-2"><span>Tiến độ</span> <span id="progress-text">1/5</span>
+      </div>
+      <div class="h-3 bg-orange-200 rounded-full overflow-hidden">
+       <div id="progress-bar" class="h-full bg-gradient-to-r from-orange-400 to-orange-500 rounded-full transition-all duration-300" style="width: 20%"></div>
+      </div>
+     </div>
+     <div id="question-container">
+      <h2 id="question-text" class="text-lg md:text-xl font-bold text-gray-800 mb-4"></h2>
+      <div id="options-container" class="space-y-3"></div>
+     </div>
+     <div id="feedback" class="hidden mt-4 p-4 rounded-xl text-center font-semibold"></div><button id="next-btn" onclick="nextQuestion()" class="hidden w-full mt-4 py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl transition"> Câu tiếp theo → </button>
+    </div>
+   </div><!-- Result Screen -->
+   <div id="result-screen" class="max-w-md mx-auto hidden fade-in">
+    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 text-center">
+     <div id="result-emoji" class="text-6xl mb-4">
+      🎉
+     </div>
+     <h2 class="text-2xl font-extrabold text-gray-800 mb-2">Hoàn thành!</h2>
+     <p id="result-team" class="text-gray-600 mb-4"></p>
+     <div class="bg-orange-50 rounded-xl p-4 mb-4">
+      <div class="text-4xl font-extrabold text-orange-600 mb-1" id="final-score">
+       0 điểm
+      </div>
+      <div class="text-gray-500">
+       Thời gian: <span id="final-time" class="font-semibold text-orange-600">00:00</span>
+      </div>
+     </div>
+     <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="bg-green-50 rounded-lg p-3">
+       <div class="text-2xl font-bold text-green-600" id="correct-count">
+        0
+       </div>
+       <div class="text-sm text-green-700">
+        Đúng
+       </div>
+      </div>
+      <div class="bg-red-50 rounded-lg p-3">
+       <div class="text-2xl font-bold text-red-600" id="incorrect-count">
+        0
+       </div>
+       <div class="text-sm text-red-700">
+        Sai
+       </div>
+      </div>
+     </div>
+     <div class="space-y-2"><button onclick="showLeaderboard()" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl transition"> 📊 Xem bảng xếp hạng </button> <button onclick="playAgain()" class="w-full py-3 bg-white border-2 border-orange-300 text-orange-600 hover:bg-orange-50 font-bold rounded-xl transition"> 🔄 Chơi lại </button>
+     </div>
+    </div>
+   </div><!-- Leaderboard Screen -->
+   <div id="leaderboard-screen" class="max-w-lg mx-auto hidden fade-in">
+    <div class="bg-white rounded-2xl shadow-xl p-5 md:p-8">
+     <div class="text-center mb-6">
+      <div class="text-4xl mb-2">
+       🏆
+      </div>
+      <h2 class="text-2xl font-extrabold text-gray-800">Bảng Xếp Hạng</h2>
+     </div>
+     <div id="leaderboard-list" class="space-y-2 max-h-80 overflow-y-auto mb-4">
+      <div class="text-center text-gray-500 py-8">
+       Chưa có dữ liệu
+      </div>
+     </div>
+     <div class="space-y-2 pt-4 border-t border-orange-100"><button onclick="backToRegister()" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl transition"> ← Quay lại </button> <button onclick="showDeleteModal()" class="w-full py-2 text-red-500 hover:text-red-600 font-semibold"> 🗑️ Xoá bảng xếp hạng </button>
+     </div>
+    </div>
+   </div><!-- Delete Modal -->
+   <div id="delete-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full fade-in">
+     <div class="text-center mb-4">
+      <div class="text-4xl mb-2">
+       🔐
+      </div>
+      <h3 class="text-xl font-bold text-gray-800">Xác nhận xoá</h3>
+      <p class="text-gray-500 text-sm mt-1">Nhập mật khẩu giáo viên để xoá</p>
+     </div><input type="password" id="delete-password" placeholder="Nhập mật khẩu" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-orange-400 focus:outline-none mb-3">
+     <div id="delete-error" class="hidden text-red-500 text-sm text-center mb-3">
+      Mật khẩu không đúng!
+     </div>
+     <div class="flex gap-2"><button onclick="hideDeleteModal()" class="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition"> Huỷ </button> <button id="confirm-delete-btn" onclick="confirmDelete()" class="flex-1 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition"> Xoá </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Quiz Data
+    const questions = [
+      {
+        id: 1,
+        text: "Câu 1. Trao đổi khí ở sinh vật là quá trình",
+        options: [
+          { key: "A", text: "Lấy khí O₂ hoặc CO₂ từ môi trường vào cơ thể, đồng thời thải khí CO₂ hoặc O₂ từ cơ thể ra môi trường." },
+          { key: "B", text: "Lấy khí CO₂ từ môi trường vào cơ thể và thải khí O₂ từ cơ thể ra môi trường." },
+          { key: "C", text: "Lấy khí O₂ từ môi trường vào cơ thể và thải khí CO₂ từ cơ thể ra môi trường." },
+          { key: "D", text: "Lấy khí CO₂ từ môi trường vào cơ thể, đồng thời thải khí O₂ và CO₂ ra ngoài môi trường." }
+        ],
+        answer: "A"
+      },
+      {
+        id: 2,
+        text: "Câu 2. Trao đổi khí ở thực vật diễn ra thông qua quá trình nào?",
+        options: [
+          { key: "A", text: "Quang hợp và thoát hơi nước." },
+          { key: "B", text: "Hô hấp." },
+          { key: "C", text: "Thoát hơi nước." },
+          { key: "D", text: "Quang hợp và hô hấp." }
+        ],
+        answer: "D"
+      },
+      {
+        id: 3,
+        text: "Câu 3. Trong quá trình quang hợp ở thực vật, các khí được trao đổi?",
+        options: [
+          { key: "A", text: "CO₂ và O₂ khuếch tán từ môi trường vào trong tế bào lá, hơi nước thoát ra ngoài." },
+          { key: "B", text: "O₂ và CO₂ khuếch tán từ trong tế bào lá ra môi trường." },
+          { key: "C", text: "O₂ khuếch tán từ môi trường vào trong tế bào lá, CO₂ khuếch tán từ trong tế bào lá ra môi trường." },
+          { key: "D", text: "CO₂ khuếch tán từ môi trường vào trong tế bào lá, O₂ khuếch tán từ trong tế bào lá ra môi trường." }
+        ],
+        answer: "D"
+      },
+      {
+        id: 4,
+        text: "Câu 4. Sự trao đổi khí giữa cơ thể và môi trường tuân theo cơ chế",
+        options: [
+          { key: "A", text: "Khuếch tán" },
+          { key: "B", text: "Chủ động" },
+          { key: "C", text: "Thụ động" },
+          { key: "D", text: "Ngược chiều" }
+        ],
+        answer: "A"
+      },
+      {
+        id: 5,
+        text: "Câu 5. Quá trình trao đổi khí trong hô hấp diễn ra như thế nào?",
+        options: [
+          { key: "A", text: "CO₂ và O₂ khuếch tán từ môi trường vào trong tế bào lá, hơi nước thoát ra ngoài." },
+          { key: "B", text: "O₂ và CO₂ khuếch tán từ trong tế bào ra môi trường." },
+          { key: "C", text: "O₂ khuếch tán từ môi trường vào trong tế bào, CO₂ khuếch tán từ trong tế bào ra môi trường." },
+          { key: "D", text: "CO₂ khuếch tán từ môi trường vào trong tế bào, O₂ khuếch tán từ trong tế bào lá ra môi trường." }
+        ],
+        answer: "C"
+      }
+    ];
+
+    const CORRECT_PASSWORD = "Giaovien123";
+    const POINTS_PER_QUESTION = 2;
+
+    // Game State
+    let currentQuestion = 0;
+    let score = 0;
+    let correctAnswers = 0;
+    let timerInterval = null;
+    let startTime = null;
+    let elapsedSeconds = 0;
+    let teamName = "";
+    let className = "";
+    let leaderboardData = [];
+
+    // Config
+    const defaultConfig = {
+      quiz_title: "Quiz Trao Đổi Khí",
+      start_button_text: "Bắt đầu",
+      background_color: "#ffedd5",
+      surface_color: "#ffffff",
+      text_color: "#1f2937",
+      primary_color: "#f97316",
+      secondary_color: "#fb923c",
+      font_family: "Nunito",
+      font_size: 16
+    };
+
+    // Data Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        leaderboardData = data.sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          return a.time_seconds - b.time_seconds;
+        });
+        renderLeaderboard();
+      }
+    };
+
+    // Initialize SDKs
+    async function initApp() {
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            const title = config.quiz_title || defaultConfig.quiz_title;
+            const startText = config.start_button_text || defaultConfig.start_button_text;
+            const bgColor = config.background_color || defaultConfig.background_color;
+            const primaryColor = config.primary_color || defaultConfig.primary_color;
+            const fontFamily = config.font_family || defaultConfig.font_family;
+            const fontSize = config.font_size || defaultConfig.font_size;
+
+            document.body.style.backgroundColor = bgColor;
+            document.getElementById('main-title').textContent = title;
+            document.getElementById('start-btn').textContent = startText;
+
+            document.querySelectorAll('.bg-orange-500').forEach(el => {
+              el.style.backgroundColor = primaryColor;
+            });
+
+            document.body.style.fontFamily = `${fontFamily}, sans-serif`;
+            document.body.style.fontSize = `${fontSize}px`;
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+              },
+              {
+                get: () => config.surface_color || defaultConfig.surface_color,
+                set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+              },
+              {
+                get: () => config.primary_color || defaultConfig.primary_color,
+                set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+              },
+              {
+                get: () => config.secondary_color || defaultConfig.secondary_color,
+                set: (v) => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => config.font_family || defaultConfig.font_family,
+              set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+            },
+            fontSizeable: {
+              get: () => config.font_size || defaultConfig.font_size,
+              set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+            }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["quiz_title", config.quiz_title || defaultConfig.quiz_title],
+            ["start_button_text", config.start_button_text || defaultConfig.start_button_text]
+          ])
+        });
+      }
+
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error("Failed to initialize Data SDK");
+        }
+      }
+    }
+
+    initApp();
+
+    // Screen Management
+    function showScreen(screenId) {
+      ['register-screen', 'quiz-screen', 'result-screen', 'leaderboard-screen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    // Quiz Functions
+    function startQuiz() {
+      teamName = document.getElementById('team-name').value.trim();
+      className = document.getElementById('class-name').value.trim();
+
+      if (!teamName || !className) {
+        document.getElementById('team-name').style.borderColor = !teamName ? '#ef4444' : '';
+        document.getElementById('class-name').style.borderColor = !className ? '#ef4444' : '';
+        return;
+      }
+
+      currentQuestion = 0;
+      score = 0;
+      correctAnswers = 0;
+      elapsedSeconds = 0;
+      startTime = Date.now();
+
+      showScreen('quiz-screen');
+      startTimer();
+      loadQuestion();
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('timer').textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function loadQuestion() {
+      const q = questions[currentQuestion];
+      document.getElementById('question-text').textContent = q.text;
+      document.getElementById('progress-text').textContent = `${currentQuestion + 1}/${questions.length}`;
+      document.getElementById('progress-bar').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+      document.getElementById('score-display').textContent = `${score} điểm`;
+
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+
+      q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn w-full text-left p-3 md:p-4 border-2 border-orange-200 rounded-xl hover:border-orange-400 bg-white font-medium text-gray-700';
+        btn.innerHTML = `<span class="font-bold text-orange-500 mr-2">${opt.key}.</span>${opt.text}`;
+        btn.onclick = () => selectAnswer(opt.key, btn);
+        optionsContainer.appendChild(btn);
+      });
+
+      document.getElementById('feedback').classList.add('hidden');
+      document.getElementById('next-btn').classList.add('hidden');
+    }
+
+    function selectAnswer(selected, btn) {
+      const q = questions[currentQuestion];
+      const isCorrect = selected === q.answer;
+      const feedback = document.getElementById('feedback');
+      const buttons = document.querySelectorAll('.option-btn');
+
+      buttons.forEach(b => {
+        b.disabled = true;
+        const key = b.querySelector('span').textContent.charAt(0);
+        if (key === q.answer) {
+          b.classList.add('correct');
+        } else if (key === selected && !isCorrect) {
+          b.classList.add('incorrect');
+        }
+      });
+
+      if (isCorrect) {
+        score += POINTS_PER_QUESTION;
+        correctAnswers++;
+        feedback.textContent = "🎉 Chính xác! +" + POINTS_PER_QUESTION + " điểm";
+        feedback.className = "mt-4 p-4 rounded-xl text-center font-semibold bg-green-100 text-green-700";
+      } else {
+        feedback.textContent = `❌ Sai rồi! Đáp án đúng là ${q.answer}`;
+        feedback.className = "mt-4 p-4 rounded-xl text-center font-semibold bg-red-100 text-red-700";
+      }
+
+      feedback.classList.remove('hidden');
+      document.getElementById('score-display').textContent = `${score} điểm`;
+
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = currentQuestion < questions.length - 1 ? "Câu tiếp theo →" : "Xem kết quả →";
+    }
+
+    function nextQuestion() {
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        loadQuestion();
+      } else {
+        endQuiz();
+      }
+    }
+
+    async function endQuiz() {
+      clearInterval(timerInterval);
+
+      const incorrectCount = questions.length - correctAnswers;
+      
+      document.getElementById('result-team').textContent = `Nhóm: ${teamName} - Lớp: ${className}`;
+      document.getElementById('final-score').textContent = `${score} điểm`;
+      document.getElementById('final-time').textContent = formatTime(elapsedSeconds);
+      document.getElementById('correct-count').textContent = correctAnswers;
+      document.getElementById('incorrect-count').textContent = incorrectCount;
+
+      const emoji = correctAnswers === questions.length ? "🏆" : 
+                    correctAnswers >= 3 ? "🎉" : "💪";
+      document.getElementById('result-emoji').textContent = emoji;
+
+      showScreen('result-screen');
+
+      // Save to leaderboard
+      if (window.dataSdk && leaderboardData.length < 999) {
+        const result = await window.dataSdk.create({
+          team_name: teamName,
+          class_name: className,
+          score: score,
+          time_seconds: elapsedSeconds,
+          completed_at: new Date().toISOString()
+        });
+        if (!result.isOk) {
+          console.error("Failed to save score");
+        }
+      }
+    }
+
+    function playAgain() {
+      document.getElementById('team-name').value = '';
+      document.getElementById('class-name').value = '';
+      document.getElementById('team-name').style.borderColor = '';
+      document.getElementById('class-name').style.borderColor = '';
+      showScreen('register-screen');
+    }
+
+    // Leaderboard Functions
+    function showLeaderboard() {
+      showScreen('leaderboard-screen');
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboard-list');
+      
+      if (leaderboardData.length === 0) {
+        container.innerHTML = '<div class="text-center text-gray-500 py-8">Chưa có dữ liệu</div>';
+        return;
+      }
+
+      container.innerHTML = leaderboardData.map((entry, index) => {
+        const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}`;
+        const bgClass = index === 0 ? "bg-yellow-50 border-yellow-300" : 
+                       index === 1 ? "bg-gray-50 border-gray-300" : 
+                       index === 2 ? "bg-orange-50 border-orange-300" : "bg-white border-gray-200";
+        
+        return `
+          <div class="flex items-center gap-3 p-3 rounded-xl border-2 ${bgClass}">
+            <div class="text-2xl w-10 text-center">${medal}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-gray-800 truncate">${entry.team_name}</div>
+              <div class="text-sm text-gray-500">Lớp ${entry.class_name}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-orange-600">${entry.score} điểm</div>
+              <div class="text-xs text-gray-500">${formatTime(entry.time_seconds)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function backToRegister() {
+      showScreen('register-screen');
+    }
+
+    // Delete Functions
+    function showDeleteModal() {
+      document.getElementById('delete-modal').classList.remove('hidden');
+      document.getElementById('delete-password').value = '';
+      document.getElementById('delete-error').classList.add('hidden');
+    }
+
+    function hideDeleteModal() {
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    async function confirmDelete() {
+      const password = document.getElementById('delete-password').value;
+      
+      if (password !== CORRECT_PASSWORD) {
+        document.getElementById('delete-error').classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('confirm-delete-btn');
+      btn.textContent = 'Đang xoá...';
+      btn.disabled = true;
+
+      if (window.dataSdk) {
+        for (const entry of leaderboardData) {
+          await window.dataSdk.delete(entry);
+        }
+      }
+
+      btn.textContent = 'Xoá';
+      btn.disabled = false;
+      hideDeleteModal();
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('delete-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'delete-modal') {
+        hideDeleteModal();
+      }
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d71cc9af481fe00',t:'MTc3MjYzNjkzNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
